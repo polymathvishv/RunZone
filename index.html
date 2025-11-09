@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RunZone - Claim Your Territory</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Main App Container -->
+    <div id="app">
+        <!-- Navigation Bar -->
+        <nav class="nav-bar">
+            <div class="nav-brand">
+                <span class="nav-logo">🏃</span>
+                <span class="nav-title">RunZone</span>
+            </div>
+            <div class="nav-tabs">
+                <button class="nav-tab active" data-view="map">🗺️ Map</button>
+                <button class="nav-tab" data-view="run">▶️ Run</button>
+                <button class="nav-tab" data-view="leaderboard">🏆 Leaders</button>
+                <button class="nav-tab" data-view="community">👥 Community</button>
+                <button class="nav-tab" data-view="profile">👤 Profile</button>
+            </div>
+        </nav>
+
+        <!-- Map View -->
+        <div id="map-view" class="view active">
+            <div class="view-header">
+                <h2>Territory Map</h2>
+                <div class="map-stats">
+                    <span class="stat-badge">🎯 <strong id="total-zones">2</strong> Zones</span>
+                    <span class="stat-badge">⚔️ <strong id="contested-zones">0</strong> Contested</span>
+                </div>
+            </div>
+            <div id="map" class="map-container"></div>
+            <div class="map-legend">
+                <div class="legend-item"><span class="legend-icon">🪔</span> Diya Zone</div>
+                <div class="legend-item"><span class="legend-icon">🌸</span> Rangoli Zone</div>
+                <div class="legend-item"><span class="legend-icon">🛕</span> Temple Zone</div>
+            </div>
+        </div>
+
+        <!-- Run View -->
+        <div id="run-view" class="view">
+            <div class="view-header">
+                <h2>Start Your Run</h2>
+            </div>
+            <div class="run-content">
+                <div class="run-mode-selector">
+                    <button class="btn btn--primary mode-btn active" data-mode="live">Live Run</button>
+                    <button class="btn btn--outline mode-btn" data-mode="upload">Upload GPX</button>
+                </div>
+
+                <!-- Live Run Mode -->
+                <div id="live-run-mode" class="run-mode active">
+                    <div class="run-stats-display">
+                        <div class="stat-card">
+                            <div class="stat-icon">📏</div>
+                            <div class="stat-value" id="live-distance">0.00</div>
+                            <div class="stat-label">km</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⏱️</div>
+                            <div class="stat-value" id="live-duration">00:00</div>
+                            <div class="stat-label">time</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⚡</div>
+                            <div class="stat-value" id="live-speed">0.0</div>
+                            <div class="stat-label">km/h</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">🎯</div>
+                            <div class="stat-value" id="live-zones">0</div>
+                            <div class="stat-label">zones</div>
+                        </div>
+                    </div>
+                    <div class="run-controls">
+                        <button id="start-run-btn" class="btn btn--primary btn--lg">Start Run 🏃</button>
+                        <button id="stop-run-btn" class="btn btn--outline btn--lg" style="display: none;">Stop Run ⏹️</button>
+                    </div>
+                    <div id="run-map" class="mini-map" style="display: none;"></div>
+                </div>
+
+                <!-- Upload Mode -->
+                <div id="upload-run-mode" class="run-mode">
+                    <div class="upload-zone">
+                        <div class="upload-icon">📤</div>
+                        <h3>Upload GPX File</h3>
+                        <p>Upload your running route to claim territories</p>
+                        <input type="file" id="gpx-upload" accept=".gpx" style="display: none;">
+                        <button class="btn btn--primary" onclick="document.getElementById('gpx-upload').click()">Choose File</button>
+                        <p class="upload-hint">Or use demo run data:</p>
+                        <button class="btn btn--outline" id="demo-run-btn">Simulate 5K Run</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard View -->
+        <div id="leaderboard-view" class="view">
+            <div class="view-header">
+                <h2>Leaderboards</h2>
+                <select id="leaderboard-filter" class="form-control" style="max-width: 200px;">
+                    <option value="weekly">This Week</option>
+                    <option value="monthly">This Month</option>
+                    <option value="alltime">All Time</option>
+                </select>
+            </div>
+            <div class="leaderboard-tabs">
+                <button class="leaderboard-tab active" data-category="territory">🗺️ Most Territory</button>
+                <button class="leaderboard-tab" data-category="distance">📏 Top Distance</button>
+                <button class="leaderboard-tab" data-category="battles">⚔️ Battle Wins</button>
+            </div>
+            <div id="leaderboard-content" class="leaderboard-list"></div>
+        </div>
+
+        <!-- Community View -->
+        <div id="community-view" class="view">
+            <div class="view-header">
+                <h2>Community Hub</h2>
+            </div>
+            <div class="community-content">
+                <div class="community-section">
+                    <h3>🎉 Upcoming Events</h3>
+                    <div class="event-list" id="events-list"></div>
+                </div>
+                <div class="community-section">
+                    <h3>👥 Teams &amp; Guilds</h3>
+                    <div class="team-list" id="teams-list"></div>
+                </div>
+                <div class="community-section">
+                    <h3>💬 Community Board</h3>
+                    <div class="chat-container">
+                        <div class="message-list" id="message-list"></div>
+                        <div class="message-input">
+                            <input type="text" id="message-input" class="form-control" placeholder="Share your thoughts...">
+                            <button class="btn btn--primary" id="send-message-btn">Send</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile View -->
+        <div id="profile-view" class="view">
+            <div class="view-header">
+                <h2>Profile</h2>
+            </div>
+            <div class="profile-content">
+                <div class="profile-header">
+                    <div class="profile-avatar">
+                        <div class="avatar-icon" id="profile-avatar">🐒</div>
+                        <div class="avatar-label" id="profile-avatar-name">Hanuman</div>
+                    </div>
+                    <div class="profile-info">
+                        <h3 id="profile-username">Amit Singh</h3>
+                        <div class="profile-stats">
+                            <span class="status status--success">Active Runner</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-section">
+                    <h3>🏃 Running Stats</h3>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">🗺️</div>
+                            <div class="stat-value" id="profile-zones">1</div>
+                            <div class="stat-label">Zones Held</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">📏</div>
+                            <div class="stat-value" id="profile-distance">4.2</div>
+                            <div class="stat-label">Total km</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⚔️</div>
+                            <div class="stat-value" id="profile-battles">0</div>
+                            <div class="stat-label">Battles Won</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">👥</div>
+                            <div class="stat-value" id="profile-teams">1</div>
+                            <div class="stat-label">Teams</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-section">
+                    <h3>🏅 Badges &amp; Achievements</h3>
+                    <div class="badge-grid" id="profile-badges"></div>
+                </div>
+
+                <div class="profile-section">
+                    <h3>🏃 Recent Runs</h3>
+                    <div class="run-history" id="profile-runs"></div>
+                </div>
+
+                <div class="profile-section">
+                    <h3>👥 My Teams</h3>
+                    <div class="team-list" id="profile-teams-list"></div>
+                </div>
+
+                <div class="profile-section">
+                    <h3>🎭 Choose Your Avatar</h3>
+                    <div class="avatar-selector" id="avatar-selector"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Battle Modal -->
+    <div id="battle-modal" class="modal">
+        <div class="modal-content">
+            <h2>⚔️ Territory Battle!</h2>
+            <div id="battle-content"></div>
+            <div class="modal-actions">
+                <button class="btn btn--primary" id="accept-battle-btn">Accept Challenge</button>
+                <button class="btn btn--outline" id="decline-battle-btn">Decline</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Capture Modal -->
+    <div id="capture-modal" class="modal">
+        <div class="modal-content">
+            <h2>🎉 Territory Captured!</h2>
+            <div id="capture-content"></div>
+            <div class="modal-actions">
+                <button class="btn btn--primary" id="close-capture-btn">Awesome!</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
